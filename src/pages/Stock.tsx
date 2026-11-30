@@ -83,6 +83,8 @@ export default function Stock() {
     const visible = brand === 'all' ? cars : cars.filter(c => c.brand === brand)
     const locationLabel = (loc: string | null) => (loc ? tx.location[loc.toLowerCase()] ?? loc : null)
     const km = (n: number | null) => (n != null ? `${new Intl.NumberFormat('fr-DZ').format(n)} ${tx.km}` : null)
+    // keep Latin text like '1.0 MPI' in its own direction inside Arabic lines
+    const iso = (v?: string) => (v ? `\u2066${v}\u2069` : v)
     // the app stores French labels in capitals (video style); read them in sentence case here
     const soft = (v: string | null) => (v && language === 'fr' ? v.charAt(0) + v.slice(1).toLowerCase() : v)
     const waLink = (car: StockCar) => `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(tx.message(car))}`
@@ -92,7 +94,7 @@ export default function Stock() {
         [tx.specs.color, car.color],
         [tx.specs.location, locationLabel(car.location)],
         [tx.specs.version, car.specs?.version?.trim() || null],
-        [tx.specs.engine, [car.specs?.engine?.trim().toUpperCase(), soft(fuelLabel(car.specs?.fuel, language))].filter(Boolean).join(' · ') || null],
+        [tx.specs.engine, [iso(car.specs?.engine?.trim().toUpperCase()), soft(fuelLabel(car.specs?.fuel, language))].filter(Boolean).join(' · ') || null],
         [tx.specs.gearbox, soft(gearboxLabel(car.specs?.gearbox, language))],
     ] as const).filter((r): r is readonly [string, string] => Boolean(r[1]))
 
