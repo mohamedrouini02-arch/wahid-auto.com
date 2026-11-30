@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
+import type { CarCondition, CarSpecs } from './carSpecs'
 
 export type StockCar = {
     id: string
@@ -14,6 +15,9 @@ export type StockCar = {
     photos_urls: string[] | null
     video_url: string | null
     notes?: string | null
+    specs?: CarSpecs | null
+    features?: string[] | null
+    condition?: CarCondition | null
     created_at: string
 }
 

@@ -6,6 +6,7 @@ import { CtaBand, PageHero } from '../components/PageParts'
 import { site } from '../config/site'
 import { useLanguage } from '../context/LanguageContext'
 import { formatStockPrice, useWebsiteStock, type StockCar } from '../lib/stock'
+import { featureLabel, fuelLabel, gearboxLabel, isClean, panelLabel } from '../lib/carSpecs'
 
 const copy = {
     ar: {
@@ -23,8 +24,15 @@ const copy = {
         catalog: 'شوف الكتالوج',
         details: 'كل التفاصيل والصور',
         close: 'إغلاق',
-        specs: { year: 'السنة', mileage: 'العداد', color: 'اللون', location: 'مكانها', price: 'السعر' },
+        specs: { year: 'السنة', mileage: 'العداد', color: 'اللون', location: 'مكانها', price: 'السعر', version: 'الفيرسيون', engine: 'المحرك', gearbox: 'العلبة' },
         notes: 'ملاحظات',
+        features: 'التجهيزات',
+        more: (n: number) => `+${n} أخرى`,
+        body: 'حالة السيارة',
+        clean: 'زيرو صبغة · بلا حادث',
+        paint: 'صبغة',
+        replaced: 'قطعة مبدلة',
+        accident: { minor: 'حادث خفيف', major: 'حادث' } as Record<string, string>,
         photos: (n: number) => `${n} صورة`,
         video: 'شوف الفيديو',
         location: { korea: 'في كوريا', china: 'في الصين', algeria: 'في الجزائر' } as Record<string, string>,
@@ -45,8 +53,15 @@ const copy = {
         catalog: 'Voir le catalogue',
         details: 'Détails et toutes les photos',
         close: 'Fermer',
-        specs: { year: 'Année', mileage: 'Kilométrage', color: 'Couleur', location: 'Emplacement', price: 'Prix' },
+        specs: { year: 'Année', mileage: 'Kilométrage', color: 'Couleur', location: 'Emplacement', price: 'Prix', version: 'Version', engine: 'Moteur', gearbox: 'Boîte' },
         notes: 'Notes',
+        features: 'Équipements',
+        more: (n: number) => `+${n} autres`,
+        body: 'État de la carrosserie',
+        clean: 'Zéro peinture · aucun accident',
+        paint: 'Peinture',
+        replaced: 'Pièce changée',
+        accident: { minor: 'Petit accident', major: 'Accident' } as Record<string, string>,
         photos: (n: number) => `${n} photos`,
         video: 'Voir la vidéo',
         location: { korea: 'En Corée', china: 'En Chine', algeria: 'En Algérie' } as Record<string, string>,
@@ -68,12 +83,19 @@ export default function Stock() {
     const visible = brand === 'all' ? cars : cars.filter(c => c.brand === brand)
     const locationLabel = (loc: string | null) => (loc ? tx.location[loc.toLowerCase()] ?? loc : null)
     const km = (n: number | null) => (n != null ? `${new Intl.NumberFormat('fr-DZ').format(n)} ${tx.km}` : null)
+    // keep Latin text like '1.0 MPI' in its own direction inside Arabic lines
+    const iso = (v?: string) => (v ? `\u2066${v}\u2069` : v)
+    // the app stores French labels in capitals (video style); read them in sentence case here
+    const soft = (v: string | null) => (v && language === 'fr' ? v.charAt(0) + v.slice(1).toLowerCase() : v)
     const waLink = (car: StockCar) => `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(tx.message(car))}`
     const specRows = (car: StockCar) => ([
         [tx.specs.year, car.year ? String(car.year) : null],
         [tx.specs.mileage, km(car.mileage)],
         [tx.specs.color, car.color],
         [tx.specs.location, locationLabel(car.location)],
+        [tx.specs.version, car.specs?.version?.trim() || null],
+        [tx.specs.engine, [iso(car.specs?.engine?.trim().toUpperCase()), soft(fuelLabel(car.specs?.fuel, language))].filter(Boolean).join(' · ') || null],
+        [tx.specs.gearbox, soft(gearboxLabel(car.specs?.gearbox, language))],
     ] as const).filter((r): r is readonly [string, string] => Boolean(r[1]))
 
     return (
@@ -122,6 +144,8 @@ export default function Stock() {
                                                         <div key={label}><dt>{label}</dt><dd className="num">{value}</dd></div>
                                                     ))}
                                                 </dl>
+                                                <Condition car={car} tx={tx} language={language} />
+                                                <Features car={car} tx={tx} language={language} max={4} />
                                                 {car.notes && <p className="stock-notes">{car.notes}</p>}
                                                 <div className="stock-actions">
                                                     <button type="button" className="btn btn-secondary btn-sm" onClick={() => setOpen({ car, photo: 0 })}>
@@ -148,6 +172,7 @@ export default function Stock() {
                     price={formatStockPrice(open.car, language) ?? tx.priceOnRequest}
                     specs={specRows(open.car)}
                     tx={tx}
+                    language={language}
                     whatsapp={waLink(open.car)}
                 />
             )}
@@ -164,11 +189,48 @@ type SheetProps = {
     title: string
     price: string
     specs: (readonly [string, string])[]
-    tx: (typeof copy)['fr'] | (typeof copy)['ar']
+    tx: Tx
+    language: 'ar' | 'fr'
     whatsapp: string
 }
 
-function CarSheet({ car, startPhoto, onClose, title, price, specs, tx, whatsapp }: SheetProps) {
+type Tx = (typeof copy)['fr'] | (typeof copy)['ar']
+type PartProps = { car: StockCar; tx: Tx; language: 'ar' | 'fr' }
+
+// Paint, replaced parts and accident, as the team recorded them in the app.
+function Condition({ car, tx, language, full = false }: PartProps & { full?: boolean }) {
+    const clean = isClean(car.condition)
+    if (clean === null) return null
+    if (clean) return <ul className="stock-cond"><li className="is-ok">✓ {tx.clean}</li></ul>
+    const c = car.condition!
+    const items = [
+        ...(c.paint ?? []).map(k => `${tx.paint} · ${panelLabel(k, language)}`),
+        ...(c.replaced ?? []).map(k => `${tx.replaced} · ${panelLabel(k, language)}`),
+        ...(c.accident && c.accident !== 'none' ? [tx.accident[c.accident]] : []),
+    ]
+    const shown = full ? items : items.slice(0, 3)
+    return (
+        <ul className="stock-cond">
+            {c.accident === 'none' && <li className="is-ok">✓ {language === 'ar' ? 'بلا حادث' : 'Aucun accident'}</li>}
+            {shown.map(t => <li key={t} className="is-warn">{t}</li>)}
+            {!full && items.length > shown.length && <li>{tx.more(items.length - shown.length)}</li>}
+        </ul>
+    )
+}
+
+function Features({ car, tx, language, max }: PartProps & { max?: number }) {
+    const all = car.features ?? []
+    if (all.length === 0) return null
+    const shown = max ? all.slice(0, max) : all
+    return (
+        <ul className="stock-feats">
+            {shown.map(k => <li key={k}>{featureLabel(k, language)}</li>)}
+            {max && all.length > max && <li className="is-more">{tx.more(all.length - max)}</li>}
+        </ul>
+    )
+}
+
+function CarSheet({ car, startPhoto, onClose, title, price, specs, tx, language, whatsapp }: SheetProps) {
     const photos = car.photos_urls ?? []
     const [jump, setJump] = useState(startPhoto)
 
@@ -204,6 +266,18 @@ function CarSheet({ car, startPhoto, onClose, title, price, specs, tx, whatsapp 
                             <div key={label}><dt>{label}</dt><dd className="num">{value}</dd></div>
                         ))}
                     </dl>
+                    {isClean(car.condition) !== null && (
+                        <div className="car-sheet-notes">
+                            <h3>{tx.body}</h3>
+                            <Condition car={car} tx={tx} language={language} full />
+                        </div>
+                    )}
+                    {(car.features ?? []).length > 0 && (
+                        <div className="car-sheet-notes">
+                            <h3>{tx.features}</h3>
+                            <Features car={car} tx={tx} language={language} />
+                        </div>
+                    )}
                     {car.notes && (
                         <div className="car-sheet-notes">
                             <h3>{tx.notes}</h3>
