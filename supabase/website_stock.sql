@@ -24,7 +24,17 @@ select
     location,
     photos_urls,
     video_url,
-    created_at
+    created_at,
+    nullif(btrim(notes), '') as notes,
+    -- details the team fills in the app; only the public parts (no internal flags, no condition note)
+    jsonb_strip_nulls(jsonb_build_object('engine', specs->>'engine', 'fuel', specs->>'fuel',
+                                         'gearbox', specs->>'gearbox', 'version', specs->>'version')) as specs,
+    features,
+    case when condition is null then null
+         else jsonb_build_object('paint', coalesce(condition->'paint', '[]'::jsonb),
+                                 'replaced', coalesce(condition->'replaced', '[]'::jsonb),
+                                 'accident', coalesce(condition->>'accident', ''))
+    end as condition
 from public.car_inventory
 where status = 'available'
   and show_on_website = true;
