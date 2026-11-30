@@ -187,3 +187,13 @@ html[dir='rtl'] .sg-arrow { transform: scaleX(-1); }
     .car-sheet-close { top: max(12px, env(safe-area-inset-top, 0px)); }
 }
 .stock-card > * { min-width: 0; }
+
+/* Phones: the catalogue filters scroll away with the page and each chip row slides sideways
+   instead of wrapping, so the cars get the screen. */
+@media (max-width: 700px) {
+    .catalog-toolbar { position: static; }
+    .catalog-toolbar-inner { gap: 10px; }
+    .catalog-toolbar .finder-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; max-width: 100%; }
+    .catalog-toolbar .finder-chips::-webkit-scrollbar { display: none; }
+    .catalog-toolbar .finder-chips .chip { flex: none; }
+}

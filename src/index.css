@@ -261,3 +261,7 @@ html[dir='ltr'] .form-select, html[dir='ltr'] .form-select-dark { background-pos
 .logo-sub { font-size: .62rem; font-weight: 300; letter-spacing: .5em; margin-top: 4px; color: var(--muted); }
 .section-dark .logo, .on-dark .logo { color: var(--night-ink); }
 .section-dark .logo { --accent: #5FB89B; }
+
+/* Nothing may push the page wider than the phone screen (clip keeps sticky elements working). */
+html, body { overflow-x: clip; }
+img, video { max-width: 100%; }
