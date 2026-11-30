@@ -88,7 +88,7 @@ html[dir='rtl'] .jh-tab { padding: 0 6px 0 12px; }
     .jh-text { font-size: 14.5px; }
     .jh-card.is-intro .jh-cta-card { display: inline-flex; }
     .jh-cta-bar { display: none; }
-    .jh-nav { grid-template-columns: minmax(0, 1fr); }
+    .jh-nav { grid-template-columns: minmax(0, 1fr); padding-inline-end: 84px; }
     .jh-tabs { justify-content: space-between; gap: 0; }
     .jh-tab { padding: 0 2px !important; gap: 0; height: 36px; background: transparent !important; }
     .jh-tab .jh-name { display: none; }
