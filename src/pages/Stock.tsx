@@ -8,6 +8,11 @@ import { useLanguage } from '../context/LanguageContext'
 import { formatStockPrice, useWebsiteStock, type StockCar } from '../lib/stock'
 import { featureLabel, fuelLabel, gearboxLabel, isClean, panelLabel } from '../lib/carSpecs'
 
+// WhatsApp message helpers: Algerian sellers talk in millions (4 250 000 DA = 425 مليون)
+const dzd = (n: number) => new Intl.NumberFormat('fr-DZ').format(n).replace(/\u202f|\u00a0/g, '.')
+const millions = (n: number) => String(Math.round(n / 1000) / 10)
+const carLine = (car: StockCar) => [car.brand, car.model, car.year].filter(Boolean).join(' ')
+
 const copy = {
     ar: {
         eyebrow: 'متوفرة الآن',
@@ -36,7 +41,14 @@ const copy = {
         photos: (n: number) => `${n} صورة`,
         video: 'شوف الفيديو',
         location: { korea: 'في كوريا', china: 'في الصين', algeria: 'في الجزائر' } as Record<string, string>,
-        message: (car: StockCar) => `السلام عليكم، راني مهتم بالسيارة ${car.brand} ${car.model} ${car.year ?? ''} المعروضة في الموقع. واش مازالت متوفرة؟`
+        message: (car: StockCar) => [
+            'السلام عليكم 👋',
+            'راني مهتم بهذه السيارة من الموقع:',
+            `🚗 ${carLine(car)}`,
+            ...(car.price != null ? [`💰 السعر: ${millions(car.price)} مليون (${dzd(car.price)} دج)`] : []),
+            ...(car.mileage != null ? [`🛣️ العداد: ${dzd(car.mileage)} كلم`] : []),
+            'واش مازالت متوفرة؟',
+        ].join('\n'),
     },
     fr: {
         eyebrow: 'Disponibles maintenant',
@@ -65,7 +77,14 @@ const copy = {
         photos: (n: number) => `${n} photos`,
         video: 'Voir la vidéo',
         location: { korea: 'En Corée', china: 'En Chine', algeria: 'En Algérie' } as Record<string, string>,
-        message: (car: StockCar) => `Bonjour, je suis intéressé par la ${car.brand} ${car.model} ${car.year ?? ''} affichée sur le site. Est-elle toujours disponible ?`
+        message: (car: StockCar) => [
+            'Bonjour 👋',
+            'Je suis intéressé par cette voiture vue sur le site :',
+            `🚗 ${carLine(car)}`,
+            ...(car.price != null ? [`💰 Prix : ${dzd(car.price)} DA (${millions(car.price)} millions)`] : []),
+            ...(car.mileage != null ? [`🛣️ Kilométrage : ${dzd(car.mileage)} km`] : []),
+            'Est-elle toujours disponible ?',
+        ].join('\n'),
     }
 }
 
